@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Đặt hàng - Nana's Kitchen</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #fff8f0;
+            margin: 0;
+        }
+
+        header {
+            background: #8b5e3c;
+            color: white;
+            text-align: center;
+            padding: 15px;
+        }
+
+        .container {
+            width: 400px;
+            margin: 30px auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px #ccc;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            background: #8b5e3c;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #a56d44;
+        }
+
+        .tongtien {
+            margin-top: 10px;
+            font-weight: bold;
+            color: red;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>Đặt hàng</h1>
+    </header>
+
+    <div class="container">
+        <form onsubmit="return datHang(event)">
+
+            <label>Họ tên</label>
+            <input type="text" id="ten" placeholder="Nhập tên">
+
+            <label>Số điện thoại</label>
+            <input type="text" id="sdt" placeholder="Nhập SĐT">
+
+            <label>Chọn bánh</label>
+            <select id="banh" onchange="tinhTien()">
+                <option value="10000">Bánh bao thập cẩm - 10k</option>
+                <option value="12000">Bánh bao xá xíu - 12k</option>
+                <option value="8000">Bánh bao chay - 8k</option>
+            </select>
+
+            <label>Số lượng</label>
+            <input type="number" id="soluong" min="1" value="1" onchange="tinhTien()">
+
+            <div class="tongtien" id="tongtien">Tổng: 10.000đ</div>
+            <button type="button" onclick="layViTri()">📍 Lấy vị trí</button>
+
+            <div id="vitri" style="margin:10px 0; color:green;">
+                Chưa lấy vị trí
+            </div>
+            <button type="submit">Xác nhận đặt hàng</button>
+
+        </form>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+
+    <script>
+        (function () {
+            emailjs.init("8EKtoOY3QIzfJ7vU-");
+        })();
+
+        function tinhTien() {
+            let gia = Number(document.getElementById("banh").value);
+            let sl = Number(document.getElementById("soluong").value);
+
+            let tong = gia * sl;
+
+            document.getElementById("tongtien").innerText =
+                "Tổng: " + tong.toLocaleString() + "đ";
+        }
+
+        function datHang(e) {
+            e.preventDefault();
+
+            let ten = document.getElementById("ten").value.trim();
+            let sdt = document.getElementById("sdt").value.trim();
+            let sl = document.getElementById("soluong").value;
+
+            let banh = document.getElementById("banh");
+            let tenBanh = banh.options[banh.selectedIndex].text;
+
+            // validate
+            if (ten === "" || sdt === "" || sl === "") {
+                alert("Vui lòng nhập đầy đủ thông tin!");
+                return false;
+            }
+
+            let regex = /^(0[3|5|7|8|9])[0-9]{8}$/;
+            if (!regex.test(sdt)) {
+                alert("Số điện thoại không hợp lệ!");
+                return false;
+            }
+
+            // 🚀 GỬI EMAIL
+            emailjs.send("service_g399fqw", "template_6xw33j9", {
+                name: ten,
+                phone: sdt,
+                product: tenBanh,
+                quantity: sl,
+                location: linkMap || "Khách chưa gửi vị trí"
+            })
+                .then(function () {
+                    alert("✅ Đặt hàng thành công!");
+                })
+                .catch(function (error) {
+                    console.log("Lỗi:", error);
+                    alert("❌ Gửi đơn thất bại!");
+                });
+
+            document.querySelector("form").reset();
+            tinhTien();
+
+            return false;
+        }
+        let linkMap = ""; // lưu vị trí
+
+        function layViTri() {
+            if (!navigator.geolocation) {
+                alert("❌ Trình duyệt không hỗ trợ GPS");
+                return;
+            }
+
+            document.getElementById("vitri").innerText = "⏳ Đang lấy vị trí...";
+
+            navigator.geolocation.getCurrentPosition(
+                function (position) {
+                    let lat = position.coords.latitude;
+                    let lon = position.coords.longitude;
+
+                    linkMap = `https://www.google.com/maps?q=${lat},${lon}`;
+
+                    document.getElementById("vitri").innerHTML =
+                        `✅ Đã lấy vị trí <br><a href="${linkMap}" target="_blank">Xem bản đồ</a>`;
+                },
+                function (error) {
+                    document.getElementById("vitri").innerText = "❌ Không lấy được vị trí!";
+                }
+            );
+        }
+        tinhTien();
+    </script>
+</body>
+
+</html>
